@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Das System – Jäger-Status</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#050b18">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="Ein Gamification-Tracker im Stil von Solo Leveling. Jäger-Profil mit Level, Rang E bis S, XP, Stats, täglichen Quests, Boss-Quest, Serien-Bonus, Gold und Shop. Wochentraining, Wochenboss, tägliche Truhe, Statistik, Gold-Aufträge (täglich und wöchentlich) im Shop. Dazu Wasser-, Gewichts- und Ernährungs-Tracker, Wochenübersicht, Training-Timer, Titel, Händler mit Tränken, XP-Schriftrollen, Serien-Schild und Tagesangebot, Ausrüstung, Tagesbonus, Datensicherung und ein rundenbasiertes Dungeon-Spiel mit Bossen. Dunkles blaues System-Fenster.">
+<style>
+:root{--bg:#050b18;--panel:#0b1630;--line:#2c6bff;--glow:rgba(44,107,255,.35);--tx:#dbe8ff;--mut:#7f95c4;--acc:#5fd4ff;--bad:#ff5a6e;--ok:#4ff0b0;--gold:#ffd25f;
+color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#0c1d45 0,var(--bg) 60%);color:var(--tx);font-family:"Rajdhani","Segoe UI",system-ui,sans-serif;font-size:17px;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:16px}
+.win{background:var(--panel);border:1px solid var(--line);box-shadow:0 0 22px var(--glow),inset 0 0 18px rgba(44,107,255,.12);padding:16px;margin-bottom:16px}
+h1,h2{margin:0 0 10px;font-weight:600;letter-spacing:.04em}
+h1{font-size:1.5rem;color:var(--acc);text-align:center}
+h2{font-size:1.1rem;color:var(--acc);border-bottom:1px solid var(--line);padding-bottom:6px}
+.top{display:flex;gap:14px;align-items:center}
+.rank{width:78px;height:78px;flex:none;border:2px solid var(--acc);display:grid;place-items:center;font-size:2.6rem;font-weight:700;color:var(--acc);text-shadow:0 0 12px var(--acc)}
+.top input{background:none;border:0;border-bottom:1px dashed var(--mut);color:var(--tx);font:inherit;font-size:1.3rem;width:100%}
+.lv{color:var(--mut)}
+.bar{height:10px;background:#0a1226;border:1px solid var(--line);margin:8px 0 2px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--line),var(--acc));box-shadow:0 0 10px var(--acc);transition:width .4s}
+.bar.r i{background:linear-gradient(90deg,#a0203a,var(--bad));box-shadow:0 0 10px var(--bad)}
+.sm{font-size:.85rem;color:var(--mut)}
+.st{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(44,107,255,.2)}
+.st b{font-size:1.2rem;color:var(--acc)}
+button{font:inherit;background:transparent;color:var(--acc);border:1px solid var(--line);padding:6px 12px;cursor:pointer;min-height:40px}
+button:hover,button:focus-visible{background:var(--line);color:#fff;outline:none}
+.q{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(44,107,255,.2)}
+.q label{flex:1;display:flex;gap:10px;align-items:center;cursor:pointer}
+.q input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok)}
+.q.done span.t{text-decoration:line-through;color:var(--mut)}
+.tag{font-size:.8rem;color:var(--mut)}
+.x{border-color:transparent;color:var(--mut);padding:4px 10px}
+.add{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.add input,.add select{background:#0a1226;color:var(--tx);border:1px solid var(--line);font:inherit;padding:6px;min-height:40px}
+.add input{flex:1 1 120px}
+#msg{min-height:1.4em;text-align:center;color:var(--ok);margin:8px 0 0}
+#msg.bad{color:var(--bad)}
+#qt{text-align:center;font-style:italic;margin:10px 0 0}
+.pts,.b{color:var(--ok)}
+.cnt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+.cnt.low b{color:var(--bad)}
+.big{width:100%;margin-top:12px}
+.g{color:var(--gold)}
+nav{display:flex;gap:6px;margin-bottom:16px}
+nav button{flex:1;padding:6px 2px;background:var(--panel)}
+nav button.on{background:var(--line);color:#fff}
+section{display:none}
+section.on{display:block}
+.ach{opacity:.45}.ach.on{opacity:1;color:var(--ok)}
+.log{min-height:3em;margin:10px 0;color:var(--tx)}
+svg.ch{width:100%;height:110px;background:#0a1226;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<div class="win">
+<h1>[ SYSTEM ]</h1>
+<div class="top">
+<div class="rank" id="rank">E</div>
+<div style="flex:1">
+<input id="name" aria-label="Name" maxlength="20">
+<div class="lv" id="lv"></div>
+<div class="sm" id="ti"></div>
+</div>
+</div>
+<div class="bar"><i id="xpb"></i></div>
+<div class="cnt"><span class="sm" id="xpt"></span><span class="sm"><span class="g" id="gd"></span> · <span id="en"></span></span></div>
+<p id="qt" class="sm"></p>
+<p id="msg"></p>
+</div>
+<nav id="nav"></nav>
+
+<section id="t0">
+<div class="win">
+<h2>Quests von heute</h2>
+<div class="sm" id="streak"></div>
+<div class="cnt" id="cnt"></div>
+<div class="bar"><i id="pb"></i></div>
+<div id="quests"></div>
+<button class="big" id="draw">Neue Quest ziehen (Bonus)</button>
+<div class="add">
+<input id="nq" placeholder="Neue Quest" maxlength="40">
+<select id="ns" aria-label="Stat"><option>STR</option><option>VIT</option><option>AGI</option><option>INT</option><option>SIN</option></select>
+<select id="nx" aria-label="XP"><option value="10">10 XP</option><option value="20" selected>20 XP</option><option value="30">30 XP</option><option value="50">50 XP</option></select>
+<button id="add">Hinzufügen</button>
+</div>
+<div class="cnt"><span class="sm">Mindestanzahl pro Tag</span><span><button id="mm" aria-label="Weniger">−</button> <b id="mn"></b> <button id="mp" aria-label="Mehr">+</button></span></div>
+<p class="sm">Unter der Mindestanzahl: −30 XP und die Serie bricht ab. Jede Quest gibt Gold und 1 Energie. Die Boss-Quest gibt doppelte XP. Mit Serie wächst dein XP-Bonus bis +50 %.</p>
+</div>
+<div class="win"><h2>Status</h2><div id="stats"></div><div class="sm" id="pts" style="margin-top:8px"></div></div>
+</section>
+
+<section id="t1">
+<div class="win">
+<h2>Wasser</h2>
+<div class="cnt"><b id="wl"></b><span><button id="wm" aria-label="Weniger">−</button> <button id="wp" aria-label="Mehr">+ Glas</button></span></div>
+<div class="bar"><i id="wb"></i></div>
+<p class="sm">Ein Glas sind etwa 250 ml. Bei 8 Gläsern gibt es einmal pro Tag +10 XP und 5 Gold.</p>
+</div>
+<div class="win"><h2>Ernährung heute</h2>
+<div class="cnt"><b id="kl"></b><b id="pl"></b></div>
+<div class="bar"><i id="kb"></i></div><div class="bar"><i id="pbb"></i></div>
+<div class="add"><input id="ki" type="number" min="0" max="3000" placeholder="kcal"><input id="pi" type="number" min="0" max="300" placeholder="g Protein"><button id="ka">Eintragen</button><button id="kr">Zurücksetzen</button></div>
+<div class="cnt"><span class="sm">kcal-Limit</span><span><button id="km" aria-label="Weniger">−100</button> <button id="kp" aria-label="Mehr">+100</button></span></div>
+<p class="sm">Trage nach jeder Mahlzeit ein. Bist du am Tagesende im Limit und beim Proteinziel, gibt es am nächsten Tag +20 XP und 10 Gold. Das Limit geht nicht unter 1.400 kcal.</p></div>
+<div class="win"><h2>Timer</h2>
+<div class="cnt"><b id="tm" style="font-size:2rem">0:00</b></div>
+<div class="add"><button data-tm="30">30 s</button><button data-tm="60">1 min</button><button data-tm="120">2 min</button><button data-tm="90">Pause 90 s</button><button data-tm="1500">Fokus 25 min</button><button data-tm="0">Stop</button></div></div>
+<div class="win"><h2>Letzte 7 Tage</h2><div id="hs"></div><p class="sm">Erledigte Quests pro Tag.</p></div>
+<div class="win">
+<h2>Gewicht</h2>
+<div id="wc"></div>
+<div class="add"><input id="wi" type="number" step="0.1" min="20" max="400" placeholder="kg heute"><button id="ws">Speichern</button></div>
+<p class="sm">Wiege dich am besten zur gleichen Zeit, zum Beispiel morgens. Wichtig ist der Trend über Wochen, nicht der einzelne Tag.</p>
+</div>
+</section>
+
+<section id="t2">
+<div class="win">
+<h2>Dungeon</h2>
+<div id="dg"></div>
+<p class="sm">Energie bekommst du durch Quests. Je stärker deine Stats, desto weiter kommst du: STR = Schaden, VIT = Leben, AGI = Krit-Chance, INT = Heilung.</p>
+</div>
+</section>
+
+<section id="t3">
+<div class="win"><h2>Gold verdienen</h2><div id="gq"></div><p class="sm">Diese Aufträge geben nur Gold, keine XP. Jeden Tag gibt es 4 neue und jede Woche einen großen Wochenauftrag. Das Gold gibst du beim Händler aus.</p></div>
+<div class="win"><h2>Händler</h2><div class="cnt"><b class="g" id="sg"></b><span class="sm" id="si"></span></div><div id="sd"></div><p class="sm">Jeden Tag gibt es ein anderes Angebot mit 30 % Rabatt. Der Stat-Punkt wird mit jedem Kauf teurer.</p></div>
+<div class="win">
+<h2>Eigene Belohnungen</h2>
+<div id="shop"></div>
+<div class="add"><input id="rt" placeholder="Eigene Belohnung" maxlength="40"><select id="rc" aria-label="Preis"><option>30</option><option selected>60</option><option>100</option><option>200</option></select><button id="ra">Hinzufügen</button></div>
+<p class="sm">Belohnungen, die du dir verdienst: Gold gegen Dinge, die dir Spaß machen.</p>
+</div>
+<div class="win"><h2>Zuletzt gekauft</h2><div id="sl"></div></div>
+<div class="win"><h2>Ausrüstung</h2><div id="eq"></div><p class="sm">Stärkere Ausrüstung hilft im Dungeon. Alle 5 Etagen wartet ein Boss mit doppelter Belohnung.</p></div>
+<div class="win"><h2>Sicherung</h2><textarea id="bk" rows="3" style="width:100%;background:#0a1226;color:var(--tx);border:1px solid var(--line)"></textarea><div class="add"><button id="be">Exportieren</button><button id="bi">Importieren</button></div><p class="sm">Speichere den exportierten Text, falls du Browserdaten löschst oder das Gerät wechselst.</p></div>
+<div class="win"><h2>Titel</h2><div id="ach"></div></div>
+</section>
+<section id="t4">
+<div class="win"><h2>Training heute</h2><div id="tp"></div></div>
+<div class="win"><h2>Wochenboss</h2><div id="wbx"></div></div>
+<div class="win"><h2>Tägliche Truhe</h2><div id="chx"></div><p class="sm">Wenn du heute die Mindestanzahl an Quests schaffst, darfst du einmal eine Truhe öffnen: Gold, Energie, XP oder mit Glück ein legendärer Fund.</p></div>
+<div class="win"><h2>Statistik</h2><div id="sx"></div></div>
+<div class="win"><h2>Mein Warum</h2><input id="wy" maxlength="80" placeholder="Wofür machst du das?" style="width:100%;background:#0a1226;color:var(--tx);border:1px solid var(--line);font:inherit;padding:8px"><p class="sm">Dein Grund erscheint oben im System-Fenster.</p></div>
+</section>
+</main>
+<script>
+const KEY="jaeger-system-v3";
+const SN={STR:"Stärke",VIT:"Vitalität",AGI:"Beweglichkeit",INT:"Intelligenz",SIN:"Wahrnehmung"};
+const POOL=[
+["10 Liegestütze","STR",15],["20 Liegestütze","STR",25],["30 Liegestütze (in Sätzen)","STR",35],
+["20 Kniebeugen","STR",15],["50 Kniebeugen","STR",30],["10 Burpees","STR",25],["20 Burpees","STR",40],
+["30 Sekunden Plank","STR",15],["2 Minuten Plank","STR",30],["20 Ausfallschritte","STR",20],
+["30 Sit-ups","STR",20],["10 Klimmzüge oder Rudern","STR",35],["1 Minute Wandsitzen","STR",15],["15 Dips am Stuhl","STR",20],
+["100 Hampelmänner","AGI",20],["5 Minuten Seilspringen","AGI",25],["20 Minuten Joggen","AGI",35],["10.000 Schritte","AGI",25],
+["30 Mountain Climbers","AGI",20],["Treppe statt Aufzug","AGI",10],["10 Minuten Dehnen","AGI",15],["Bewegung 30 Minuten","AGI",25],
+["Eine Paprika essen","VIT",10],["Gemüse zu jeder Hauptmahlzeit","VIT",20],["Proteinziel erreichen","VIT",20],
+["Genug Wasser trinken","VIT",10],["Keine Softdrinks, kein Zucker-Snack","VIT",20],["Ein Stück Obst","VIT",10],
+["Einen Salat essen","VIT",15],["Selbst kochen","VIT",20],["Langsam essen, 20 Minuten pro Mahlzeit","VIT",15],
+["20 Minuten lernen oder lesen","INT",20],["Mahlzeiten für morgen planen","INT",15],["Den Tag in 3 Sätzen aufschreiben","INT",10],
+["Rechtzeitig ins Bett, 7–8 Stunden Schlaf","SIN",30],["10 Minuten ohne Handy","SIN",10],["5 Minuten Atemübung","SIN",15],
+["Spaziergang an der frischen Luft","SIN",15],["Bildschirm 30 Minuten vor dem Schlafen aus","SIN",15]
+];
+const QT=["Aufstehen ist die erste Quest. Der Rest folgt.","Disziplin schlägt Motivation. Jeden Tag.","Du musst nicht perfekt sein, nur konstant.","Heute ist ein Level-Up-Tag. Nimm ihn dir.","Kleine Schritte, jeden Tag, ergeben einen anderen Körper.","Schwer ist normal. Aufgeben ist optional.","Dein zukünftiges Ich sieht dir zu. Mach es stolz.","Fortschritt ist leise. Bleib dran.","Ein verpasster Tag ist kein Ende. Zwei werden zur Gewohnheit.","Wer anfängt, hat schon gewonnen.","Der Boss wartet. Du bist stärker als gestern.","Müde heißt nicht fertig."];
+const MON=["Schleim","Goblin","Ork","Schattenwolf","Skelettritter","Eistroll","Dämon","Drache"];
+const AC=[
+["a1","Der Anfang","Erste Quest geschafft",()=>S.tot>=1],
+["a2","Eiserner Wille","3 Tage Serie",()=>S.streak>=3],
+["a3","Wochenkrieger","7 Tage Serie",()=>S.streak>=7],
+["a4","Unaufhaltsam","30 Tage Serie",()=>S.streak>=30],
+["a5","Rang D","Level 5 erreicht",()=>S.lv>=5],
+["a6","Rang C","Level 10 erreicht",()=>S.lv>=10],
+["a7","Veteran","100 Quests geschafft",()=>S.tot>=100],
+["a8","Dungeon-Läufer","Etage 5 erreicht",()=>S.best>=5],
+["a9","Wasserträger","8 Gläser an einem Tag",()=>S.wa>=8],
+["a10","Auf Kurs","1 kg weniger als beim Start",()=>S.wt.length>1&&S.wt[0].w-S.wt[S.wt.length-1].w>=1],
+["a11","Goldjäger","500 Gold verdient",()=>S.gt>=500],
+["a12","Dungeon-Meister","Etage 10 erreicht",()=>S.best>=10],
+["a13","Voll ausgerüstet","Schwert und Rüstung auf Stufe 3",()=>S.wp>=3&&S.ar>=3],
+["a14","Truhenjäger","7 Truhen geöffnet",()=>(S.cn||0)>=7],
+["a15","Wächter-Bezwinger","Wochenboss besiegt",()=>(S.wbn||0)>=1],
+["a16","Trainingsmaschine","20 Trainingseinheiten",()=>(S.trn||0)>=20]
+];
+const D={gold:0,gt:0,en:2,fl:1,best:1,wt:[],wa:0,wx:0,tot:0,ach:{},kc:0,pr:0,kl:1800,pl:130,h:{},wp:0,ar:0,po:0,bx:0,sh:0,sb:0,sl:[],rw:[{id:1,t:"Eine Folge Serie",c:60},{id:2,t:"Eine Stunde Gaming",c:80}]};
+const today=()=>new Date().toLocaleDateString("sv");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);
+const rnd=n=>Math.floor(Math.random()*n);
+let uid=Date.now(),T=0,B=null;
+const mk=(p,b)=>({id:++uid,t:p[0],s:p[1],x:p[2],d:0,b:b||0});
+function board(custom){
+const pick=(st,n)=>shuf(POOL.filter(p=>p[1]===st)).slice(0,n);
+const drawn=[...pick("STR",2),...pick("AGI",1),...pick("VIT",2),...pick("SIN",1)].map(p=>mk(p));
+const bp=shuf(POOL.filter(p=>p[2]>=30&&!drawn.some(d=>d.t===p[0])))[0];
+return [mk([bp[0],bp[1],bp[2]*2],2),...custom.map(c=>({id:c.id,t:c.t,s:c.s,x:c.x,d:0,b:0,c:1})),...drawn];
+}
+function fresh(){const S={name:"Jäger",lv:1,xp:0,pts:0,streak:0,min:5,day:today(),custom:[],st:{STR:10,VIT:10,AGI:10,INT:10,SIN:10}};S.q=board([]);return S}
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.st){
+S=fresh();
+try{const o=JSON.parse(localStorage.getItem("jaeger-system-v2"));if(o&&o.st){["name","lv","xp","pts","streak","st"].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]})}}catch(e){}
+}
+Object.keys(D).forEach(k=>{if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(D[k]))});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const need=()=>100*S.lv;
+function say(t,bad){const m=$("msg");m.textContent=t;m.className=bad?"bad":""}
+function rankOf(l){return l<5?"E":l<10?"D":l<20?"C":l<30?"B":l<45?"A":"S"}
+function gain(n){
+if(n<0){S.xp=Math.max(0,S.xp+n);return}
+S.xp+=n;
+while(S.xp>=need()){S.xp-=need();S.lv++;S.pts+=3;S.en=Math.min(10,S.en+2);say("LEVEL UP! Level "+S.lv+". +3 Stat-Punkte, +2 Energie.")}
+}
+const earn=g=>{S.gold+=g;S.gt+=g};
+function chk(){AC.forEach(a=>{if(!S.ach[a[0]]&&a[3]()){S.ach[a[0]]=1;say("Neuer Titel freigeschaltet: "+a[1])}})}
+function rollover(){
+if(S.day===today())return;
+const done=S.q.filter(q=>q.d).length;
+if(done>=S.min){S.streak++;say("Mindestanzahl geschafft. Serie: "+S.streak+" Tage. Neue Quests sind da.")}
+else if(S.sh>0){S.sh--;say("Dein Serien-Schild hat dich geschützt. Die Serie bleibt bei "+S.streak+" Tagen.")}else{S.streak=0;S.xp=Math.max(0,S.xp-30);say("Strafe: Nur "+done+" von mindestens "+S.min+" Quests. −30 XP.",1)}
+if(S.kc>0&&S.kc<=S.kl&&S.pr>=S.pl){gain(20);earn(10);say("Ernährungsziel erreicht: +20 XP, +10 Gold.")}
+const db=5+rnd(16),m0=$("msg").textContent,b0=$("msg").className;earn(db);say(m0+" Tagesbonus: +"+db+" Gold.",b0);
+S.q=board(S.custom||[]);S.day=today();S.wa=0;S.wx=0;S.kc=0;S.pr=0;chk();save();
+}
+function chart(){
+const w=S.wt.slice(-30);
+if(w.length<2)return '<p class="sm">Trage mindestens zwei Tage ein, dann erscheint die Kurve.</p>'+(w.length?`<div>Aktuell: <b>${w[0].w} kg</b></div>`:"");
+const lo=Math.min(...w.map(e=>e.w))-.5,hi=Math.max(...w.map(e=>e.w))+.5;
+const pts=w.map((e,i)=>(8+i*(284/(w.length-1))).toFixed(1)+","+(100-(e.w-lo)/(hi-lo)*90).toFixed(1)).join(" ");
+const df=(w[w.length-1].w-S.wt[0].w).toFixed(1);
+return `<svg class="ch" viewBox="0 0 300 110" role="img" aria-label="Gewichtsverlauf"><polyline points="${pts}" fill="none" stroke="#5fd4ff" stroke-width="2"/></svg><div class="cnt"><span>Start: ${S.wt[0].w} kg · Jetzt: ${w[w.length-1].w} kg</span><b class="${df<=0?"b":""}">${df>0?"+":""}${df} kg</b></div>`;
+}
+function dungeon(){
+if(!B)return `<div class="cnt"><span>Etage <b>${S.fl}</b> (Rekord ${S.best})</span><span>Energie <b>${S.en}/10</b></span></div><div class="log">${esc(S.lastlog||"Ein Dungeon-Tor öffnet sich. Betrete es mit 1 Energie.")}</div><button class="big" data-a="go">Dungeon betreten</button>`;
+return `<div>Du · ${B.ph}/${B.pm} HP</div><div class="bar"><i style="width:${Math.max(0,B.ph/B.pm*100)}%"></i></div><div>${esc(B.n)} · ${Math.max(0,B.mh)}/${B.mm} HP</div><div class="bar r"><i style="width:${Math.max(0,B.mh/B.mm*100)}%"></i></div><div class="log">${esc(B.log)}</div><div class="add"><button data-a="a">Angriff</button><button data-a="s">Schwerer Schlag</button><button data-a="h">Heilen (${B.h})</button><button data-a="p">Trank (${S.po})</button><button data-a="f">Fliehen</button></div>`;
+}
+function start(){
+if(S.en<1){say("Keine Energie. Schließe Quests ab.",1);return}
+S.en--;const f=S.fl,hp=50+S.st.VIT*5,mh=(20+f*18)*(f%5===0?2:1);
+B={ph:hp,pm:hp,mh:mh,mm:mh,h:2,f:f,n:(f%5===0?"BOSS ":"")+MON[(f-1)%MON.length]+" (Etage "+f+")",log:"Ein Gegner erscheint!"};
+save();render();
+}
+function act(a){
+if(!B)return;
+if(a==="f"){S.lastlog="Du bist geflohen. Die Energie ist weg, aber du lebst.";B=null;render();return}
+let l="";
+if(a==="p"){if(S.po<1){B.log="Kein Trank im Inventar. Kaufe welche beim Händler.";render();return}S.po--;const v=Math.round(B.pm/2);B.ph=Math.min(B.pm,B.ph+v);l="Du trinkst einen Heiltrank: +"+v+" HP. "}else if(a==="h"){if(B.h<1){B.log="Keine Heiltränke mehr.";render();return}B.h--;const v=10+S.st.INT*2;B.ph=Math.min(B.pm,B.ph+v);l="Du heilst dich um "+v+" HP. "}
+else{
+let d=S.st.STR+S.wp*2+rnd(Math.floor(S.st.STR/2)+1);
+if(a==="s"){d=Math.round(d*1.6);if(Math.random()<.35){d=0;l="Der schwere Schlag geht daneben. "}}
+if(d&&Math.random()<Math.min(.6,S.st.AGI/60)){d*=2;l="KRITISCHER TREFFER! "}
+B.mh-=d;l+="Du triffst für "+d+". ";
+}
+if(B.mh<=0){
+const k=B.f%5===0?2:1,g=(10+B.f*5)*k,x=(15+B.f*5)*k;earn(g);gain(x);S.fl=B.f+1;S.best=Math.max(S.best,S.fl);
+S.lastlog="Sieg über "+B.n+"! +"+g+" Gold, +"+x+" XP. Weiter zu Etage "+S.fl+".";say(S.lastlog);B=null;chk();save();render();return;
+}
+const dm=Math.max(1,4+B.f*3-Math.floor(S.st.VIT/5)-S.ar+rnd(4));B.ph-=dm;l+="Der Gegner trifft dich für "+dm+".";
+if(B.ph<=0){S.lastlog="Du wurdest besiegt. Verteile Stat-Punkte, sammle Energie und versuche es erneut.";B=null;save();render();return}
+B.log=l;render();
+}
+function render(){
+$("name").value=S.name;
+$("rank").textContent=rankOf(S.lv);
+$("lv").textContent="Level "+S.lv+" · Rang "+rankOf(S.lv);
+const ts=AC.filter(a=>S.ach[a[0]]);$("ti").textContent=ts.length?"Titel: "+ts[ts.length-1][1]:"";
+$("xpb").style.width=Math.min(100,S.xp/need()*100)+"%";
+$("xpt").textContent=S.xp+" / "+need()+" XP";
+$("gd").textContent=S.gold+" Gold";$("en").textContent="Energie "+S.en+"/10";
+$("qt").textContent=QT[(new Date().getDate()+new Date().getMonth()*3)%QT.length];if(S.why)$("qt").textContent+=" · Dein Warum: "+S.why;
+$("nav").innerHTML=["Quests","Körper","Dungeon","Shop","Mehr"].map((n,i)=>`<button data-tab="${i}" class="${i===T?"on":""}">${n}</button>`).join("");
+[0,1,2,3,4].forEach(i=>$("t"+i).className=i===T?"on":"");
+$("stats").innerHTML=Object.keys(SN).map(k=>`<div class="st"><span>${SN[k]} <span class="tag">${k}</span></span><span><b>${S.st[k]}</b> ${S.pts>0?`<button data-s="${k}" aria-label="${SN[k]} erhöhen">+</button>`:""}</span></div>`).join("");
+$("pts").innerHTML=S.pts>0?`<span class="pts">Verfügbare Punkte: ${S.pts}</span>`:"Keine freien Punkte. Steige auf, um mehr zu bekommen.";
+$("streak").textContent="Serie: "+S.streak+" Tage · XP-Bonus +"+Math.min(S.streak,10)*5+" %";
+const done=S.q.filter(q=>q.d).length;
+$("cnt").className="cnt"+(done<S.min?" low":"");
+$("cnt").innerHTML=`<span>Erledigt</span><b>${done} / mindestens ${S.min}</b>`;
+$("pb").style.width=Math.min(100,done/S.min*100)+"%";
+$("mn").textContent=S.min;
+$("quests").innerHTML=S.q.map(q=>`<div class="q ${q.d?"done":""}"><label><input type="checkbox" data-q="${q.id}" ${q.d?"checked":""}><span class="t">${esc(q.t)}</span></label><span class="tag">${q.b==2?'<span class="g">Boss</span> · ':q.b?'<span class="b">Bonus</span> · ':""}${q.s} · ${q.x} XP</span>${q.c?`<button class="x" data-del="${q.id}" aria-label="Quest löschen">×</button>`:""}</div>`).join("");
+$("wl").textContent=S.wa+" / 8 Gläser";$("wb").style.width=Math.min(100,S.wa/8*100)+"%";
+$("wc").innerHTML=chart();
+$("dg").innerHTML=dungeon();
+$("shop").innerHTML=S.rw.map(r=>`<div class="q"><span style="flex:1">${esc(r.t)}</span><button data-buy="${r.id}"${S.gold<r.c?" disabled":""}><span class="g">${r.c} Gold</span> einlösen</button><button class="x" data-rd="${r.id}" aria-label="Löschen">×</button></div>`).join("")||'<p class="sm">Noch keine Belohnungen.</p>';
+$("kl").textContent=S.kc+" / "+S.kl+" kcal";$("pl").textContent=S.pr+" / "+S.pl+" g Protein";
+$("kb").style.width=Math.min(100,S.kc/S.kl*100)+"%";$("pbb").style.width=Math.min(100,S.pr/S.pl*100)+"%";
+const hs=[];for(let i=6;i>=0;i--){const dt=new Date(Date.now()-i*864e5).toLocaleDateString("sv");hs.push([dt.slice(8),S.h[dt]||0])}
+$("hs").innerHTML='<div style="display:flex;gap:6px;align-items:flex-end;height:100px">'+hs.map(e=>`<div style="flex:1;text-align:center"><div style="height:${Math.min(70,e[1]*10)}px;background:var(--line);box-shadow:0 0 8px var(--acc)"></div><div class="tag">${e[1]}</div><div class="tag">${e[0]}</div></div>`).join("")+"</div>";
+const tpd=[["Ruhetag","Spaziergang 30 Minuten, 10 Minuten Dehnen, Mahlzeiten für morgen planen."],["Push (Brust, Schulter, Trizeps)","Liegestütze 4×10–15 · Dips am Stuhl 3×12 · Schulterdrücken mit Wasserflaschen 3×12 · Plank 3×40 s"],["Pull (Rücken, Bizeps)","Rudern unter dem Tisch oder mit Band 4×10 · Klimmzüge oder Negativ-Klimmzüge 3×max · Superman 3×12 · Bizeps-Curls 3×12"],["Aktive Erholung","Spaziergang 30 Minuten, 10 Minuten Dehnen, leichte Mobilität."],["Beine","Kniebeugen 4×15 · Ausfallschritte 3×12 je Bein · Hüftheben 3×15 · Wadenheben 3×20"],["Ganzkörper","Burpees 4×8 · Liegestütze 3×max · Kniebeugen 3×15 · Plank 3×45 s"],["Cardio","30 Minuten Joggen oder zügiges Gehen, danach 10 Minuten Dehnen."]][new Date().getDay()],tkk=today(),wbd=wkt(),dnn=S.q.filter(q=>q.d).length;
+S.bs=Math.max(S.bs||0,S.streak);
+$("tp").innerHTML=`<b>${tpd[0]}</b><div class="sm">${tpd[1]}</div><p class="sm">5 Minuten aufwärmen und 60–90 Sekunden Pause zwischen den Sätzen (Timer im Körper-Tab). Bei Schmerzen brich ab.</p><button class="big" data-tr="1"${S.tr===tkk?" disabled":""}>${S.tr===tkk?"Heute erledigt ✓":"Training abgeschlossen"}</button>`;
+$("wbx").innerHTML=`<div class="cnt"><span>Schattenmonarch-Wächter</span><b>${Math.min(30,wbd[1])} / 30 Schaden</b></div><div class="bar r"><i style="width:${Math.max(0,100-wbd[1]/30*100)}%"></i></div><p class="sm">Jede Quest dieser Woche fügt dem Wächter Schaden zu. Bei 30 Quests ist er besiegt: +150 Gold und +100 XP. Er kehrt jede Woche zurück.</p>`+(wbd[1]>=30?(S.wbk===wbd[0]?'<div class="b">Diese Woche besiegt ✓</div>':'<button class="big" data-wb="1">Belohnung abholen</button>'):"");
+$("chx").innerHTML=S.ck===tkk?'<p class="b">Heute schon geöffnet ✓</p>':dnn>=S.min?'<button class="big" data-ck="1">Truhe öffnen</button>':`<p class="sm">Erreiche heute die Mindestanzahl (${dnn} / ${S.min}), dann darfst du die Truhe öffnen.</p>`;
+$("sx").innerHTML=[["Quests gesamt",S.tot],["Beste Serie",S.bs+" Tage"],["Gold verdient",S.gt],["Trainingseinheiten",S.trn||0],["Dungeon-Rekord","Etage "+S.best],["Wochenbosse besiegt",S.wbn||0],["Truhen geöffnet",S.cn||0]].map(r=>`<div class="st"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
+$("wy").value=S.why||"";
+const gb=(id,t,g,d,a)=>`<div class="q"><span style="flex:1">${esc(t)}</span><span class="tag g">${g} Gold</span>${d?'<span class="b">✓</span>':`<button ${a}="${id}">Fertig</button>`}</div>`;
+$("gq").innerHTML=(S.wq?'<div class="tag">Wochenauftrag</div>'+gb(0,S.wq.t,S.wq.g,S.wq.d,"data-gw"):"")+'<div class="tag" style="margin-top:8px">Heute</div>'+(S.gq||[]).map(q=>gb(q.id,q.t,q.g,q.d,"data-gq")).join("");
+$("eq").innerHTML=[["wp","Schwert","+2 Schaden pro Stufe"],["ar","Rüstung","−1 Schaden pro Stufe"]].map(e=>{const c=60*(S[e[0]]+1);return `<div class="q"><span style="flex:1">${e[1]} Stufe ${S[e[0]]} <span class="tag">${e[2]}</span></span><button data-up="${e[0]}"${S.gold<c||S[e[0]]>=10?" disabled":""}><span class="g">${c} Gold</span></button></div>`}).join("");
+$("sg").textContent=S.gold+" Gold";$("si").textContent="Tränke "+S.po+" · Schilde "+S.sh+" · XP-Boost "+S.bx;
+$("sd").innerHTML=SH.map((s,i)=>{const c=price(i);return `<div class="q"><span style="flex:1">${s[1]} <span class="tag">${s[2]}</span>${i===dealIdx()?' <span class="b">Angebot −30 %</span>':""}</span><button data-item="${i}"${S.gold<c?" disabled":""}><span class="g">${c} Gold</span></button></div>`}).join("");
+$("sl").innerHTML=(S.sl.map(e=>`<div class="st"><span>${esc(e.t)}</span><span class="tag">${e.d}</span></div>`).join("")||'<p class="sm">Noch nichts gekauft.</p>')+'<p class="sm">Insgesamt verdient: '+S.gt+' Gold</p>';
+$("ach").innerHTML=AC.map(a=>`<div class="st ach ${S.ach[a[0]]?"on":""}"><span>${S.ach[a[0]]?"✓ ":"🔒 "}${a[1]}</span><span class="tag">${a[2]}</span></div>`).join("");
+}
+document.addEventListener("click",e=>{
+const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+if(d.tab){T=+d.tab;render();return}
+if(d.tr){if(S.tr!==today()){const r=[0,3].includes(new Date().getDay()),x=r?15:40,g=r?5:10;S.tr=today();S.trn=(S.trn||0)+1;gain(x);earn(g);say("Training abgeschlossen: +"+x+" XP, +"+g+" Gold.");chk();save();render()}return}
+if(d.wb){const a=wkt();if(a[1]>=30&&S.wbk!==a[0]){S.wbk=a[0];S.wbn=(S.wbn||0)+1;earn(150);gain(100);say("Wochenboss besiegt! +150 Gold, +100 XP.");chk();save();render()}return}
+if(d.ck){if(S.ck!==today()&&S.q.filter(q=>q.d).length>=S.min){const r=rnd(100);let m;if(r<45){const g=15+rnd(26);earn(g);m=g+" Gold"}else if(r<75){S.en=Math.min(10,S.en+2);m="2 Energie"}else if(r<95){const x=20+rnd(21);gain(x);m=x+" XP"}else{earn(100);m="LEGENDÄR: 100 Gold"}S.ck=today();S.cn=(S.cn||0)+1;say("Truhe geöffnet: "+m+"!");chk();save();render()}return}
+if(d.gq){const q=S.gq.find(q=>q.id==d.gq);if(q&&!q.d){q.d=1;earn(q.g);say("Auftrag erledigt: +"+q.g+" Gold.");chk();save();render()}return}
+if(d.gw!==undefined){if(S.wq&&!S.wq.d){S.wq.d=1;earn(S.wq.g);say("Wochenauftrag erledigt: +"+S.wq.g+" Gold!");chk();save();render()}return}
+if(d.tm!==undefined){clearInterval(TI);TI=null;TL=+d.tm;$("tm").textContent=Math.floor(TL/60)+":"+String(TL%60).padStart(2,"0");if(TL>0)TI=setInterval(tick,1000);return}
+if(d.item!==undefined){const i=+d.item,c=price(i);if(S.gold>=c){S.gold-=c;({en:()=>{S.en=Math.min(10,S.en+3)},po:()=>{S.po++},bx:()=>{S.bx+=3},sh:()=>{S.sh++},sp:()=>{S.pts++;S.sb++}})[SH[i][0]]();S.sl.unshift({d:today(),t:SH[i][1]+" gekauft"});S.sl=S.sl.slice(0,8);say(SH[i][1]+" gekauft.");save();render()}return}
+if(d.up==="wp"||d.up==="ar"){const c=60*(S[d.up]+1);if(S.gold>=c&&S[d.up]<10){S.gold-=c;S[d.up]++;say("Ausrüstung verbessert.");chk();save();render()}return}
+if(d.s&&S.pts>0){S.st[d.s]++;S.pts--;save();render()}
+if(d.del){S.custom=S.custom.filter(c=>c.id!=d.del);S.q=S.q.filter(q=>q.id!=d.del);save();render()}
+if(d.a){d.a==="go"?start():act(d.a)}
+if(d.buy){const r=S.rw.find(r=>r.id==d.buy);if(r&&S.gold>=r.c){S.gold-=r.c;S.sl.unshift({d:today(),t:r.t});S.sl=S.sl.slice(0,8);say("Eingelöst: "+r.t+". Genieße es, du hast es dir verdient.");save();render()}}
+if(d.rd){S.rw=S.rw.filter(r=>r.id!=d.rd);save();render()}
+});
+document.addEventListener("change",e=>{
+const id=e.target.dataset.q;if(!id)return;
+const q=S.q.find(q=>q.id==id);q.d=e.target.checked?1:0;
+if(q.d){let x=Math.round(q.x*(1+Math.min(S.streak,10)*.05));const g=Math.ceil(q.x/5);if(S.bx>0){x*=2;S.bx--}q.r=[x,g];earn(g);S.en=Math.min(10,S.en+1);S.tot++;gain(x);if(!/LEVEL UP/.test($("msg").textContent)||1)say("Quest abgeschlossen: +"+x+" XP, +"+g+" Gold, +1 Energie.")}
+else if(q.r){gain(-q.r[0]);S.gold=Math.max(0,S.gold-q.r[1]);S.en=Math.max(0,S.en-1);S.tot=Math.max(0,S.tot-1);say("")}
+S.h[S.day]=S.q.filter(q=>q.d).length;
+chk();save();render();
+});
+$("draw").onclick=()=>{
+const have=S.q.map(q=>q.t);
+const left=POOL.filter(p=>!have.includes(p[0]));
+if(!left.length){say("Alle Quests von heute sind schon auf der Liste.");return}
+const q=mk(left[rnd(left.length)],1);
+S.q.push(q);say("Neue Quest erschienen: "+q.t);save();render();
+};
+$("mm").onclick=()=>{if(S.min>1){S.min--;save();render()}};
+$("mp").onclick=()=>{if(S.min<S.q.length){S.min++;save();render()}};
+$("add").onclick=()=>{
+const t=$("nq").value.trim();if(!t)return;
+const c={id:++uid,t:t,s:$("ns").value,x:+$("nx").value};
+S.custom=S.custom||[];S.custom.push(c);S.q.push({id:c.id,t:c.t,s:c.s,x:c.x,d:0,b:0,c:1});
+$("nq").value="";save();render();
+};
+$("wp").onclick=()=>{S.wa++;if(S.wa>=8&&!S.wx){S.wx=1;gain(10);earn(5);say("Wasserziel erreicht: +10 XP, +5 Gold.")}chk();save();render()};
+$("wm").onclick=()=>{if(S.wa>0){S.wa--;save();render()}};
+$("ws").onclick=()=>{
+const w=parseFloat($("wi").value);if(!(w>=20&&w<=400))return;
+const d=today(),l=S.wt[S.wt.length-1];
+if(l&&l.d===d)l.w=w;else S.wt.push({d:d,w:w});
+$("wi").value="";say("Gewicht gespeichert: "+w+" kg");chk();save();render();
+};
+$("ra").onclick=()=>{const t=$("rt").value.trim();if(!t)return;S.rw.push({id:++uid,t:t,c:+$("rc").value});$("rt").value="";save();render()};
+$("name").oninput=e=>{S.name=e.target.value||"Jäger";save()};
+const SH=[["en","Energietrank","+3 Energie",40],["po","Heiltrank","Im Dungeon: heilt die Hälfte deiner Leben",30],["bx","XP-Schriftrolle","Die nächsten 3 Quests geben doppelte XP",120],["sh","Serien-Schild","Schützt einmal vor der Strafe, die Serie bleibt",150],["sp","Stat-Punkt","+1 freier Stat-Punkt",0]];
+const dealIdx=()=>new Date().getDate()%4;
+function price(i){let c=i===4?150+50*S.sb:SH[i][3];if(i===dealIdx())c=Math.round(c*.7);return c}
+let TI=null,TL=0;
+function tick(){TL--;$("tm").textContent=Math.floor(TL/60)+":"+String(Math.max(0,TL)%60).padStart(2,"0");if(TL<=0){clearInterval(TI);TI=null;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}say("Timer abgelaufen!")}}
+$("ka").onclick=()=>{S.kc+=Math.max(0,+$("ki").value||0);S.pr+=Math.max(0,+$("pi").value||0);$("ki").value="";$("pi").value="";save();render()};
+$("kr").onclick=()=>{S.kc=0;S.pr=0;save();render()};
+$("km").onclick=()=>{if(S.kl>1400){S.kl-=100;save();render()}};
+$("kp").onclick=()=>{if(S.kl<3500){S.kl+=100;save();render()}};
+$("be").onclick=()=>{$("bk").value=JSON.stringify(S);say("Daten exportiert. Kopiere den Text und bewahre ihn auf.")};
+$("bi").onclick=()=>{try{const o=JSON.parse($("bk").value);if(!o||!o.st||!o.q)throw 0;S=o;Object.keys(D).forEach(k=>{if(S[k]===undefined)S[k]=JSON.parse(JSON.stringify(D[k]))});save();render();say("Daten importiert.")}catch(e){say("Import fehlgeschlagen. Ist der Text vollständig?",1)}};
+const GP=[["Alle Mahlzeiten für heute vorgeplant",15],["Meal Prep für 2 Tage gekocht",40],["30 Minuten Spaziergang",20],["10.000 Schritte",30],["Heute komplett zuckerfrei",25],["8 Gläser Wasser getrunken",15],["15 Minuten aufgeräumt oder geputzt",15],["Früh aufgestanden und direkt bewegt",25],["Einkaufszettel geschrieben, nur Geplantes gekauft",20],["Ein Gericht aus dem Plan gekocht",20],["20 Minuten Training ohne Handy-Pause",25],["Alle Mahlzeiten im Ernährungs-Tracker eingetragen",20]];
+const WP=[["3 Trainingstage in dieser Woche",100],["5 Tage in Folge die Mindestanzahl an Quests",120],["An 5 Tagen das Proteinziel erreicht",100]];
+function gcheck(){
+if(S.gqd!==today()||!S.gq){S.gq=shuf(GP).slice(0,4).map(p=>({id:++uid,t:p[0],g:p[1],d:0}));S.gqd=today()}
+const k=Math.floor((Date.now()/864e5+3)/7);
+if(!S.wq||S.wq.k!==k){const p=shuf(WP)[0];S.wq={k:k,t:p[0],g:p[1],d:0}}
+save();
+}
+function wkt(){const k=Math.floor((Date.now()/864e5+3)/7);let n=0;for(let i=0;i<7;i++){const dt=new Date(Date.now()-i*864e5).toLocaleDateString("sv");if(Math.floor((Date.parse(dt)/864e5+3)/7)===k)n+=S.h[dt]||0}return[k,n]}
+$("wy").oninput=e=>{S.why=e.target.value;save()};
+gcheck();rollover();chk();render();
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}</script>
+</body>
+</html>
